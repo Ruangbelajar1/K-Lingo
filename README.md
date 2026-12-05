@@ -31,7 +31,8 @@ Login Google membutuhkan proyek Firebase milik pengelola situs. Tanpa kredensial
 1. Buat proyek di [Firebase Console](https://console.firebase.google.com/), tambahkan aplikasi Web, lalu salin konfigurasi Firebase.
 2. Di **Authentication → Sign-in method**, aktifkan penyedia **Google**. Lalu buka **Authentication → Settings → Authorized domains** dan pilih **Add domain** untuk masing-masing domain berikut:
 
-   - `permainanzeus7426.github.io` untuk situs produksi.
+   - `ruangbelajar1.github.io` untuk situs produksi saat ini.
+   - `permainanzeus7426.github.io` juga dapat ditambahkan sebagai domain lama bila masih dipakai.
    - `127.0.0.1` untuk pengujian lokal.
    - `localhost` bila pengujian dijalankan melalui alamat `localhost`.
 
@@ -54,4 +55,4 @@ Login Google membutuhkan proyek Firebase milik pengelola situs. Tanpa kredensial
 
 Setiap akun menyimpan progres di `users/{uid}/appData/progress`. Jangan gunakan aturan Firestore yang mengizinkan akses publik.
 
-Situs dipublikasikan di <https://permainanzeus7426.github.io/ketentuandanFAQ/> melalui GitHub Pages.
+Situs dipublikasikan di <https://ruangbelajar1.github.io/K-Lingo/> melalui GitHub Pages.
