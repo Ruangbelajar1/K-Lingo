@@ -57,6 +57,13 @@
     .auth-gate-card p{margin:0 0 20px;color:var(--muted);font-size:13px;line-height:1.7}
     .auth-gate-card button{display:inline-flex;align-items:center;justify-content:center;gap:9px}
     .auth-gate-card button:disabled{opacity:.55;cursor:not-allowed}
+    .hangul-practice{margin-top:28px;padding:20px}
+    .hangul-practice-modes{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+    .hangul-practice-prompt{margin:14px 0;padding:16px;border-radius:13px;background:var(--soft);text-align:center}
+    .hangul-practice-prompt strong{display:block;color:var(--primary-dark);font-size:24px}
+    .hangul-practice-input{width:100%;height:44px;margin:8px 0 12px;padding:0 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--text);font-size:14px}
+    .hangul-practice-result{margin-top:12px;padding:12px;border-radius:11px;background:var(--soft);font-size:12px;line-height:1.65}
+    .level-question-count{display:block;margin-top:5px;font-size:9px;font-weight:600;opacity:.8}
     @media(max-width:390px){.account-btn{max-width:40px;padding:8px}.account-btn span:last-child{display:none}}
   </style>
 </head>
@@ -373,6 +380,127 @@
         {question:"고양이 berarti…",options:["Anjing","Kucing","Kelinci","Burung"],answer:1,explanation:"고양이 (goyangi) berarti kucing."}
       ]}
     ];
+    function makeQuizQuestion(question,correctAnswer,candidates,explanation){
+      const distractors=shuffleQuestions([...new Set(candidates)].filter(option=>option!==correctAnswer)).slice(0,3);
+      if(distractors.length!==3)throw new Error(`Pilihan jawaban untuk soal "${question}" tidak cukup.`);
+      const options=shuffleQuestions([correctAnswer,...distractors]);
+      return{question,options,answer:options.indexOf(correctAnswer),explanation};
+    }
+    const allVowels=[...vowels,...compoundVowels];
+    const hangulInitialOrder=["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+    const hangulVowelOrder=["ㅏ","ㅐ","ㅑ","ㅒ","ㅓ","ㅔ","ㅕ","ㅖ","ㅗ","ㅘ","ㅙ","ㅚ","ㅛ","ㅜ","ㅝ","ㅞ","ㅟ","ㅠ","ㅡ","ㅢ","ㅣ"];
+    function composeHangulSyllable(initial,vowel,final=""){
+      const initialIndex=hangulInitialOrder.indexOf(initial);
+      const vowelIndex=hangulVowelOrder.indexOf(vowel);
+      const finalOrder=["","ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+      const finalIndex=finalOrder.indexOf(final);
+      if(initialIndex<0||vowelIndex<0||finalIndex<0)throw new Error("Komponen suku kata Hangul tidak dikenal.");
+      return String.fromCodePoint(0xac00+(initialIndex*21+vowelIndex)*28+finalIndex);
+    }
+    function completeQuizBanks(){
+      const basicLetters=[...consonants,...vowels];
+      const romanizations=basicLetters.map(item=>item.roman);
+      const letters=basicLetters.map(item=>item.letter);
+      const levelOneQuestions=basicLetters.flatMap(item=>[
+        makeQuizQuestion(`Romanisasi huruf ${item.letter} adalah…`,item.roman,romanizations,`${item.letter} ditulis ${item.roman} dalam panduan romanisasi dasar.`),
+        makeQuizQuestion(`Huruf manakah yang memiliki romanisasi ${item.roman}?`,item.letter,letters,`${item.letter} memiliki romanisasi ${item.roman}.`)
+      ]);
+
+      const syllableCandidates=consonants.flatMap(initial=>allVowels.map(vowel=>composeHangulSyllable(initial.letter,vowel.letter)));
+      const levelTwoQuestions=consonants.flatMap(initial=>allVowels.map(vowel=>{
+        const syllable=composeHangulSyllable(initial.letter,vowel.letter);
+        return makeQuizQuestion(`Gabungan ${initial.letter} + ${vowel.letter} membentuk…`,syllable,syllableCandidates,`${initial.letter} sebagai konsonan awal dan ${vowel.letter} sebagai vokal membentuk ${syllable}.`);
+      }));
+
+      const tenseRules=[
+        {letter:"ㄲ",base:"ㄱ",roman:"kk",example:"꽃",baseSyllable:"가"},
+        {letter:"ㄸ",base:"ㄷ",roman:"tt",example:"딸기",baseSyllable:"다"},
+        {letter:"ㅃ",base:"ㅂ",roman:"pp",example:"빵",baseSyllable:"바"},
+        {letter:"ㅆ",base:"ㅅ",roman:"ss",example:"쌀",baseSyllable:"사"},
+        {letter:"ㅉ",base:"ㅈ",roman:"jj",example:"짜다",baseSyllable:"자"}
+      ];
+      const tenseLetters=tenseRules.map(item=>item.letter);
+      const tenseBases=tenseRules.map(item=>item.base);
+      const tenseRomanizations=tenseRules.map(item=>item.roman);
+      const tenseExamples=tenseRules.map(item=>item.example);
+      const tenseSpeechChoices=["lebih tegang dan rapat tanpa hembusan kuat","dengan hembusan udara yang kuat","sebagai vokal tanpa konsonan","dua kali terpisah"];
+      const levelThreeQuestions=tenseRules.flatMap(item=>[
+        makeQuizQuestion(`Romanisasi konsonan tegang ${item.letter} adalah…`,item.roman,tenseRomanizations,`${item.letter} adalah konsonan tegang dengan romanisasi ${item.roman}.`),
+        makeQuizQuestion(`Konsonan tegang dengan romanisasi ${item.roman} ditulis…`,item.letter,tenseLetters,`${item.roman} ditulis ${item.letter}.`),
+        makeQuizQuestion(`Konsonan dasar yang menjadi bentuk tegang ${item.letter} adalah…`,item.base,tenseBases,`${item.letter} adalah bentuk tegang dari ${item.base}.`),
+        makeQuizQuestion(`Bentuk tegang dari konsonan ${item.base} adalah…`,item.letter,tenseLetters,`${item.base} menjadi ${item.letter} dalam bentuk tegang.`),
+        makeQuizQuestion(`Huruf awal pada kata ${item.example} adalah…`,item.letter,tenseLetters,`${item.example} dimulai dengan konsonan tegang ${item.letter}.`),
+        makeQuizQuestion(`Kata manakah yang dimulai dengan ${item.letter}?`,item.example,tenseExamples,`${item.example} dimulai dengan ${item.letter}.`),
+        makeQuizQuestion(`Bagaimana cara mengucapkan ${item.letter}?`,tenseSpeechChoices[0],tenseSpeechChoices,`${item.letter} diucapkan lebih tegang dan rapat, bukan dengan hembusan kuat.`),
+        makeQuizQuestion(`Pasangan suku kata yang membedakan ${item.base} dan ${item.letter} adalah…`,`${item.baseSyllable} / ${composeHangulSyllable(item.letter,"ㅏ")}`,tenseRules.map(rule=>`${rule.baseSyllable} / ${composeHangulSyllable(rule.letter,"ㅏ")}`),`${item.baseSyllable} memakai konsonan dasar ${item.base}; ${composeHangulSyllable(item.letter,"ㅏ")} memakai konsonan tegang ${item.letter}.`)
+      ]);
+      levelThreeQuestions.push(makeQuizQuestion("Ada berapa konsonan tegang utama dalam Hangeul?",String(tenseRules.length),["3","4","5","7"],"Ada lima konsonan tegang utama: ㄲ, ㄸ, ㅃ, ㅆ, dan ㅉ."));
+
+      const compoundParts={
+        "ㅐ":"ㅏ + ㅣ","ㅒ":"ㅑ + ㅣ","ㅔ":"ㅓ + ㅣ","ㅖ":"ㅕ + ㅣ","ㅘ":"ㅗ + ㅏ",
+        "ㅙ":"ㅗ + ㅐ","ㅚ":"ㅗ + ㅣ","ㅝ":"ㅜ + ㅓ","ㅞ":"ㅜ + ㅔ","ㅟ":"ㅜ + ㅣ","ㅢ":"ㅡ + ㅣ"
+      };
+      const compoundLetters=compoundVowels.map(item=>item.letter);
+      const compoundRomanizations=compoundVowels.map(item=>item.roman);
+      const compoundComponents=Object.values(compoundParts);
+      const compoundSyllables=consonants.flatMap(initial=>compoundVowels.map(vowel=>composeHangulSyllable(initial.letter,vowel.letter)));
+      const levelFourQuestions=compoundVowels.flatMap(item=>{
+        const exampleWord=item.example.split(" — ")[0];
+        const syllable=composeHangulSyllable("ㄱ",item.letter);
+        return[
+          makeQuizQuestion(`Vokal ${item.letter} tersusun dari…`,compoundParts[item.letter],compoundComponents,`${item.letter} merupakan gabungan ${compoundParts[item.letter]}.`),
+          makeQuizQuestion(`Romanisasi vokal ${item.letter} adalah…`,item.roman,compoundRomanizations,`${item.letter} ditulis ${item.roman} dalam romanisasi.`),
+          makeQuizQuestion(`Vokal gabungan dengan romanisasi ${item.roman} adalah…`,item.letter,compoundLetters,`${item.letter} memiliki romanisasi ${item.roman}.`),
+          makeQuizQuestion(`Vokal gabungan apa yang ada pada contoh ${exampleWord}?`,item.letter,compoundLetters,`${exampleWord} menggunakan vokal gabungan ${item.letter}.`),
+          makeQuizQuestion(`Gabungan ㄱ + ${item.letter} membentuk…`,syllable,compoundSyllables,`Konsonan ㄱ dengan vokal ${item.letter} membentuk ${syllable}.`)
+        ];
+      });
+
+      const quizVocabulary=[...new Map(vocabulary.filter(item=>item.word&&item.roman&&item.meaning).map(item=>[item.word,item])).values()].slice(0,50);
+      if(quizVocabulary.length<25)throw new Error("Bank kosakata untuk kuis belum cukup.");
+      const meanings=quizVocabulary.map(item=>item.meaning);
+      const vocabularyWords=quizVocabulary.map(item=>item.word);
+      const levelFiveQuestions=quizVocabulary.slice(0,25).flatMap(item=>[
+        makeQuizQuestion(`Apa arti ${item.word}?`,item.meaning,meanings,`${item.word} berarti ${item.meaning}.`),
+        makeQuizQuestion(`Kosakata Korea untuk “${item.meaning}” adalah…`,item.word,vocabularyWords,`${item.meaning} dalam bahasa Korea adalah ${item.word}.`)
+      ]);
+      const grammarQuestions=[
+        makeQuizQuestion("Pilih partikel topik yang tepat: 저__ 학생이에요.","는",["은","는","이","가"],"저 berakhir dengan vokal, jadi gunakan 는."),
+        makeQuizQuestion("Pilih partikel topik yang tepat setelah 학생: 학생__.","은",["은","는","이","가"],"학생 berakhir dengan konsonan, jadi gunakan 은."),
+        makeQuizQuestion("Pilih partikel objek yang tepat: 책__ 읽어요.","을",["을","를","은","는"],"책 berakhir dengan konsonan, jadi gunakan 을."),
+        makeQuizQuestion("Pilih partikel objek yang tepat: 사과__ 먹어요.","를",["을","를","이","가"],"사과 berakhir dengan vokal, jadi gunakan 를."),
+        makeQuizQuestion("Pilih partikel subjek yang tepat: 비__ 와요.","가",["이","가","은","는"],"비 berakhir dengan vokal, jadi gunakan 가."),
+        makeQuizQuestion("Pilih partikel subjek yang tepat setelah 학생: 학생__.","이",["이","가","을","를"],"학생 berakhir dengan konsonan, jadi gunakan 이."),
+        makeQuizQuestion("Partikel untuk tempat berlangsungnya aktivitas adalah…","에서",["에","에서","은","는"],"에서 menandai tempat berlangsungnya aktivitas."),
+        makeQuizQuestion("Partikel yang umum menandai waktu atau tujuan adalah…","에",["에","에서","을","를"],"에 dapat menandai waktu atau tujuan."),
+        makeQuizQuestion("Predikat dalam kalimat Korea biasanya berada…","di akhir kalimat",["di awal kalimat","di akhir kalimat","sebelum subjek","di antara partikel"],"Predikat biasanya ditempatkan di akhir kalimat Korea."),
+        makeQuizQuestion("Urutan dasar untuk “Saya membaca buku” adalah…","Subjek + Objek + Predikat",["Subjek + Objek + Predikat","Subjek + Predikat + Objek","Predikat + Objek + Subjek","Objek + Predikat + Subjek"],"저는 책을 읽어요 mengikuti urutan subjek + objek + predikat.")
+      ];
+      const asMixedReview=questions=>questions.map(item=>({...item,question:`Kuis campuran: ${item.question}`}));
+      const levelSixQuestions=[
+        ...asMixedReview(levelFiveQuestions.slice(0,11)),
+        ...asMixedReview(levelOneQuestions.slice(0,10)),
+        ...asMixedReview(levelTwoQuestions.slice(0,10)),
+        ...asMixedReview(grammarQuestions)
+      ];
+      const generated=[levelOneQuestions,levelTwoQuestions,levelThreeQuestions,levelFourQuestions,levelFiveQuestions,levelSixQuestions];
+      quizLevels.forEach((level,index)=>{
+        const seen=new Set(level.questions.map(item=>item.question));
+        const additional=generated[index].filter(item=>!seen.has(item.question));
+        const bank=[...level.questions,...additional].slice(0,50);
+        if(bank.length!==50)throw new Error(`${level.title} harus memiliki tepat 50 soal.`);
+        level.questions=bank.map((item,questionIndex)=>({...item,id:`level-${index+1}-question-${questionIndex+1}`}));
+      });
+    }
+    completeQuizBanks();
+    const QUIZ_QUESTIONS_PER_RUN=10;
+    const quizDecks=new Map();
+    const hangulPracticeWords=[...new Map([...starterVocabulary,...animalVocabulary].map(item=>[item.word,item])).values()].slice(0,50);
+    if(hangulPracticeWords.length!==50)throw new Error("Latihan Hangeul membutuhkan tepat 50 kosakata unik.");
+    const hangulPracticeBanks={
+      "latin-to-hangul":shuffleQuestions(hangulPracticeWords),
+      "hangul-to-latin":shuffleQuestions(hangulPracticeWords)
+    };
     const wordChallenges=[
       {prompt:"Susun: “Saya membaca buku.”",tokens:["저는","책을","읽어요"],distractors:["물을","먹어요"],answer:["저는","책을","읽어요"],explanation:"저는 책을 읽어요. — Saya membaca buku. Polanya subjek + objek + predikat."},
       {prompt:"Susun: “Saya minum air.”",tokens:["저는","물을","마셔요"],distractors:["밥을","읽어요"],answer:["저는","물을","마셔요"],explanation:"저는 물을 마셔요. — Saya minum air."},
@@ -402,7 +530,7 @@
     const hasFirebaseConfig=Object.values(FIREBASE_CONFIG).every(value=>typeof value==="string"&&value.trim());
     let progress=normalizeProgress(readProgress());
     let authUser=null,authClient=null,firestore=null,cloudSyncReady=false;
-    let activePage="home",activeCategory="Semua",searchQuery="",vocabVisibleCount=30,lastVocabCategory="Semua",lastVocabQuery="",vocabularyReady=false,practiceMode="flashcards",flashIndex=0,flashRevealed=false,quizLevel=-1,quizQuestions=[],quizIndex=0,quizScore=0,quizChoice=null,quizFinished=false,buildIndex=0,buildSelected=[],buildChecked=false,scenarioIndex=0,scenarioStep=0,scenarioChoice=null,scenarioFinished=false;
+    let activePage="home",activeCategory="Semua",searchQuery="",vocabVisibleCount=30,lastVocabCategory="Semua",lastVocabQuery="",vocabularyReady=false,practiceMode="flashcards",flashIndex=0,flashRevealed=false,quizLevel=-1,quizQuestions=[],quizIndex=0,quizScore=0,quizChoice=null,quizFinished=false,buildIndex=0,buildSelected=[],buildChecked=false,scenarioIndex=0,scenarioStep=0,scenarioChoice=null,scenarioFinished=false,hangulPracticeMode="latin-to-hangul",hangulPracticeOrder=[],hangulPracticeIndex=0,hangulPracticeAnswer="",hangulPracticeChecked=false,hangulPracticeCorrect=false,hangulPracticeScore=0,hangulPracticeFinished=false;
     const pageNames=Object.fromEntries([...navItems,...infoNavItems].map(item=>[item.id,item.label]));
     function normalizeProgress(value){const data=value&&typeof value==="object"?value:{};return{...defaultProgress,...data,completedLessons:Array.isArray(data.completedLessons)?data.completedLessons:[],knownWords:Array.isArray(data.knownWords)?data.knownWords:[],completedScenarios:Array.isArray(data.completedScenarios)?data.completedScenarios:[],studyDays:Array.isArray(data.studyDays)?data.studyDays:[]}}
     function readProgress(key=STORAGE_KEY){try{return JSON.parse(localStorage.getItem(key)||"{}")}catch(error){console.warn("Progres lokal tidak dapat dibaca:",error);return{}}}
@@ -455,7 +583,7 @@
     function completeLesson(id){markStudy();if(!progress.completedLessons.includes(id)){progress.completedLessons.push(id);saveProgress();toast("Materi selesai! Progres belajarmu tersimpan ✨")}renderPage()}
     function toast(message){const root=document.getElementById("toastRoot");root.innerHTML=`<div class="toast">${escapeHTML(message)}</div>`;window.setTimeout(()=>{root.innerHTML=""},2600)}
     function speak(text){if(!("speechSynthesis"in window)){toast("Browser ini belum mendukung Text-to-Speech.");return}window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang="ko-KR";utterance.rate=.83;window.speechSynthesis.speak(utterance)}
-    function renderPage(){const root=document.getElementById("mainContent");if(activePage==="home")root.innerHTML=renderHome();if(activePage==="hangul")root.innerHTML=renderHangul();if(activePage==="vocab")root.innerHTML=renderVocab();if(activePage==="grammar")root.innerHTML=renderGrammar();if(activePage==="practice")root.innerHTML=renderPractice();if(activePage==="progress")root.innerHTML=renderProgress();if(activePage==="about")root.innerHTML=renderAbout();if(activePage==="contact")root.innerHTML=renderContact();if(activePage==="privacy")root.innerHTML=renderPrivacy();bindPageEvents();bindVocabEvents();bindScenarioEvents();refreshIcons()}
+    function renderPage(){const root=document.getElementById("mainContent");if(activePage==="home")root.innerHTML=renderHome();if(activePage==="hangul")root.innerHTML=renderHangul();if(activePage==="vocab")root.innerHTML=renderVocab();if(activePage==="grammar")root.innerHTML=renderGrammar();if(activePage==="practice")root.innerHTML=renderPractice();if(activePage==="progress")root.innerHTML=renderProgress();if(activePage==="about")root.innerHTML=renderAbout();if(activePage==="contact")root.innerHTML=renderContact();if(activePage==="privacy")root.innerHTML=renderPrivacy();bindPageEvents();bindVocabEvents();bindScenarioEvents();bindHangulPracticeEvents();refreshIcons()}
     function statCard(label,value,hint,iconName){return `<div class="card stat-card"><div class="stat-top"><span>${label}</span><span class="stat-icon">${icon(iconName,16)}</span></div><div class="stat-value">${value}</div><div class="stat-hint">${hint}</div></div>`}
     function renderHome(){const completed=progress.completedLessons.length;const known=progress.knownWords.length;return `<section class="welcome"><div><div class="eyebrow">${icon("sparkles",14)} BELAJAR BAHASA KOREA, JADI LEBIH SERU</div><h1>안녕, teman belajar! 👋</h1><p>Mulai dari satu langkah kecil hari ini. Kamu pasti bisa!</p></div><div class="date-pill">${new Intl.DateTimeFormat("id-ID",{weekday:"long",day:"numeric",month:"long"}).format(new Date())}</div></section>
       <section class="hero"><div class="hero-copy"><div class="eyebrow">${icon("sparkles",13)} PERJALANAN KOREAMU DIMULAI DI SINI</div><h2>Belajar Korea, santai tapi pasti.</h2><p>Kenali Hangeul, tambah kosakata, dan latihan menyusun kalimat—semua dalam satu ruang belajar.</p><button class="hero-cta" data-go="hangul">Mulai belajar Hangeul ${icon("arrow-right",13)}</button></div></section>
@@ -482,7 +610,17 @@
       <h2 class="hangul-group-title">Konsonan tegang (쌍자음) <span class="tag">${tenseConsonants.length} huruf</span></h2><p class="page-description">ㄲ, ㄸ, ㅃ, ㅆ, dan ㅉ diucapkan lebih tegang dan rapat, bukan sebagai dua bunyi terpisah.</p><div class="letter-grid">${tenseConsonants.map((letter,index)=>letterTile(letter,index,"tense")).join("")}</div>
       <h2 class="hangul-group-title">Vokal dasar <span class="tag">${vowels.length} huruf</span></h2><div class="letter-grid">${vowels.map((letter,index)=>letterTile(letter,index,"vowel")).join("")}</div>
       <h2 class="hangul-group-title">Vokal gabungan <span class="tag">${compoundVowels.length} huruf</span></h2><p class="page-description">Dua bentuk vokal berpadu menjadi satu bunyi dan menempati satu posisi vokal dalam blok suku kata.</p><div class="letter-grid">${compoundVowels.map((letter,index)=>letterTile(letter,index,"compound")).join("")}</div>
+      ${renderHangulPractice()}
       <div style="display:flex;justify-content:flex-end;margin-top:18px"><button class="primary-btn" data-complete="hangul">${progress.completedLessons.includes("hangul")?"Materi selesai ✓":"Tandai materi selesai"}</button></div>`}
+    function renderHangulPractice(){
+      const latinToHangul=hangulPracticeMode==="latin-to-hangul";
+      const modeLabel=latinToHangul?"Latin → Hangeul":"Hangeul → Latin";
+      const item=hangulPracticeOrder[hangulPracticeIndex];
+      const prompt=item?(latinToHangul?item.roman:item.word):"";
+      const answerLabel=latinToHangul?"Hangeul":"Latin";
+      const completion=hangulPracticeFinished?`<div class="question-label">Latihan selesai</div><h2 style="margin:8px 0;font-size:26px">${hangulPracticeScore}/50 benar</h2><p class="page-description">Kamu telah menyelesaikan 50 tugas pada mode ${modeLabel}. Ganti mode untuk mengerjakan 50 tugas lainnya.</p><button class="primary-btn" data-hangul-restart>Ulangi 50 tugas</button>`:`<div style="display:flex;justify-content:space-between;color:var(--muted);font-size:10px"><span>Tugas ${hangulPracticeIndex+1} dari 50</span><span>Skor: ${hangulPracticeScore}</span></div><div class="progress-track practice-progress"><div class="progress-fill" style="width:${(hangulPracticeIndex/50)*100}%"></div></div><div class="hangul-practice-prompt"><span class="question-label">${latinToHangul?"Ubah romanisasi ke Hangeul":"Baca Hangeul dengan romanisasi"}</span><strong lang="${latinToHangul?"en":"ko"}">${prompt}</strong><span style="display:block;margin-top:6px;color:var(--muted);font-size:11px">${item.meaning}</span></div><form id="hangulPracticeForm"><label for="hangulPracticeInput" style="font-size:11px;font-weight:750">Tulis jawaban dalam ${answerLabel}</label><input class="hangul-practice-input" id="hangulPracticeInput" type="text" lang="${latinToHangul?"ko":"en"}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${latinToHangul?"Ketik dalam Hangeul...":"Ketik romanisasi..."}" value="${escapeHTML(hangulPracticeAnswer)}" ${hangulPracticeChecked?"disabled":""}><button class="primary-btn" type="submit" ${hangulPracticeChecked?"disabled":""}>Periksa jawaban ${icon("check",14)}</button></form>${hangulPracticeChecked?`<div class="hangul-practice-result" role="status"><strong>${hangulPracticeCorrect?"Tepat! 🎉":"Belum tepat."}</strong> Jawaban: <span lang="ko">${item.word}</span> · ${item.roman} (${item.meaning})</div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="primary-btn" data-hangul-next>${hangulPracticeIndex===49?"Lihat hasil":"Tugas berikutnya"} ${icon("arrow-right",14)}</button></div>`:""}`;
+      return `<section class="card hangul-practice" aria-labelledby="hangulPracticeTitle"><div class="eyebrow">${icon("pencil-line",14)} LATIHAN AKTIF</div><h2 class="page-title" id="hangulPracticeTitle">Menulis dan membaca Hangeul</h2><p class="page-description">Tersedia 100 tugas: 50 romanisasi ke Hangeul dan 50 Hangeul ke romanisasi.</p><div class="card" style="padding:14px 16px;margin-bottom:14px;font-size:11px;line-height:1.7"><strong>Materi singkat</strong><p style="margin:5px 0 0;color:var(--muted)">Romanisasi (Latin) membantu menunjukkan bunyi, sedangkan Hangeul ditulis dalam blok suku kata. Contoh: <span lang="en">ga</span> → <span lang="ko">가</span>; baca <span lang="ko">가</span> → tulis <span lang="en">ga</span>. Setelah memeriksa jawaban, arti kata juga akan ditampilkan.</p></div><div class="hangul-practice-modes"><button class="mode-tab ${latinToHangul?"selected":""}" data-hangul-mode="latin-to-hangul">Latin → Hangeul</button><button class="mode-tab ${!latinToHangul?"selected":""}" data-hangul-mode="hangul-to-latin">Hangeul → Latin</button></div><div class="card practice-card" style="padding:18px;text-align:left">${completion}</div></section>`;
+    }
     function letterTile(item,index,type){return `<button class="letter-tile" data-letter="${type}:${index}" aria-label="Lihat detail huruf ${item.letter}"><span class="letter-glyph" lang="ko">${item.letter}</span><span class="letter-roman">${item.roman}</span></button>`}
     function showLetter(type,index){const groups={consonant:consonants,tense:tenseConsonants,vowel:vowels,compound:compoundVowels};const labels={consonant:"konsonan dasar",tense:"konsonan tegang",vowel:"vokal dasar",compound:"vokal gabungan"};const item=groups[type][Number(index)];const soundText=`${item.letter} ${item.name}`;document.getElementById("modalRoot").innerHTML=`<div class="modal-backdrop" data-dismiss><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle">Detail ${labels[type]}</h2><button class="modal-close" data-close aria-label="Tutup">${icon("x",17)}</button></div><div class="modal-glyph" lang="ko">${item.letter}</div><div style="text-align:center;margin-bottom:14px;color:var(--muted);font-size:11px">${item.name}</div><div class="detail-grid"><div class="detail-box"><strong>Cara baca</strong><span>${item.roman} — ${item.sound}</span></div><div class="detail-box"><strong>Contoh kata / gabungan</strong><span lang="ko">${item.example}</span></div><div class="detail-box" style="grid-column:1/-1"><strong>Penggunaan & catatan bunyi</strong><span>${letterGuidance[item.letter]}</span></div></div><div class="stroke-card"><h3>Urutan goresan (panduan sederhana)</h3><div class="stroke-steps">${item.strokes.map((stroke,i)=>`<span class="stroke-step"><b>${i+1}.</b> ${stroke}</span>`).join("")}</div></div><button class="primary-btn" data-speak="${escapeHTML(soundText)}" style="width:100%;margin-top:14px">${icon("volume-2",15)} Dengarkan pelafalan</button></section></div>`;document.querySelector("[data-close]").addEventListener("click",closeModal);document.querySelector("[data-dismiss]").addEventListener("click",event=>{if(event.target===event.currentTarget)closeModal()});document.querySelector("[data-speak]").addEventListener("click",event=>speak(event.currentTarget.dataset.speak));refreshIcons()}
     function closeModal(){document.getElementById("modalRoot").innerHTML=""}
@@ -493,7 +631,17 @@
     function renderPractice(){return `<div class="eyebrow">${icon("brain",14)} MODUL 04</div><h1 class="page-title">Ruang Latihan</h1><p class="page-description">Latih ingatan dengan kartu kosakata, uji pemahaman lewat kuis, susun kata, atau praktikkan percakapan sehari-hari.</p><div class="mode-tabs">${[["flashcards","layers","Flashcard"],["quiz","list-checks","Kuis bertingkat"],["build","puzzle","Susun kata"],["scenario","messages-square","Skenario"]].map(([mode,iconName,label])=>`<button class="mode-tab ${practiceMode===mode?"selected":""}" data-mode="${mode}">${icon(iconName,14)} ${label}</button>`).join("")}</div>${practiceMode==="flashcards"?renderFlashcards():practiceMode==="quiz"?renderQuiz():practiceMode==="build"?renderWordBuild():renderScenario()}`}
     function renderScenario(){const scenario=scenarios[scenarioIndex];const step=scenario.steps[scenarioStep];return `<div class="scenario-grid">${scenarios.map((item,index)=>`<button class="scenario-choice ${scenarioIndex===index?"selected":""}" data-scenario="${index}">${item.title}${progress.completedScenarios.includes(item.id)?" ✓":""}</button>`).join("")}</div><section class="card scenario-panel"><div class="question-label">${scenario.role}</div><h2 class="question-title">${scenario.title}</h2><p class="page-description">Misi: ${scenario.goal}</p>${scenarioFinished?`<div class="feedback"><strong>Latihan selesai! 잘했어요 🎉</strong> Kamu sudah menyelesaikan skenario ini. Pilih situasi lain untuk berlatih lagi.</div><div class="scenario-tip"><strong>Tips:</strong> Ucapkan frasa dengan pelan dan sopan. Dengarkan akhiran kalimat saat berlatih.</div><div class="practice-footer"><span>${scenario.steps.length} langkah selesai</span><button class="primary-btn" data-scenario-action="restart">Ulangi skenario</button></div>`:`<div class="scenario-dialogue"><div class="question-label">Langkah ${scenarioStep+1} dari ${scenario.steps.length}</div><h3 class="question-title" style="font-size:15px">${step.prompt}</h3><div class="scenario-tip"><strong>Tips:</strong> ${step.tip}</div><div class="answer-list">${step.options.map((option,index)=>{let state="";if(scenarioChoice!==null){if(index===step.answer)state="correct";else if(index===scenarioChoice)state="incorrect"}return `<button class="answer-option ${state}" data-scenario-answer="${index}" ${scenarioChoice!==null?"disabled":""}>${option}</button>`}).join("")}</div>${scenarioChoice!==null?`<div class="feedback"><strong>${scenarioChoice===step.answer?"Tepat! 🎉":"Coba ingat lagi."}</strong> ${step.explanation}</div>`:""}<div class="practice-footer"><span style="color:var(--muted);font-size:10px">Progres skenario: ${progress.completedScenarios.includes(scenario.id)?"Selesai sebelumnya":"Sedang latihan"}</span>${scenarioChoice!==null?`<button class="primary-btn" data-scenario-action="next">${scenarioStep===scenario.steps.length-1?"Selesaikan":"Langkah berikutnya"} ${icon("arrow-right",14)}</button>`:""}</div></div>`}</section>`}
     function renderFlashcards(){const item=vocabulary[flashIndex%vocabulary.length];const known=progress.knownWords.includes(item.word);return `<section class="card practice-card"><div style="display:flex;justify-content:space-between;color:var(--muted);font-size:10px"><span>Kartu ${flashIndex%vocabulary.length+1} / ${vocabulary.length}</span><span>${progress.knownWords.length} kata dikuasai</span></div><div class="flashcard" id="flashCard" role="button" tabindex="0" aria-label="Balik kartu untuk melihat arti"><span class="tag">${item.category}</span><div class="big-hangul" lang="ko">${flashRevealed?item.meaning:item.word}</div><p>${flashRevealed?item.roman:"Ketuk kartu untuk melihat arti"}</p></div><div class="flashcard-actions"><button class="secondary-btn" data-flash="again">${icon("rotate-ccw",14)} Lihat lagi</button><button class="primary-btn" data-flash="${known?"next":"known"}">${known?"Sudah hafal ✓":`${icon("check",14)} Saya hafal`}</button></div><div class="practice-footer"><button class="text-link" data-flash="prev">← Sebelumnya</button><button class="text-link" data-flash="next">Berikutnya →</button></div></section>`}
-    function renderQuiz(){const levelMenu=`<div class="section-heading"><h2>Pilih level latihan</h2><span class="tag">${quizLevels.length} level</span></div><div class="scenario-grid">${quizLevels.map((level,index)=>`<button class="scenario-choice ${quizLevel===index?"selected":""}" data-quiz-level="${index}">${level.title}</button>`).join("")}</div>`;if(quizLevel<0)return `${levelMenu}<p class="page-description">Mulai dari pengenalan huruf, lalu lanjut ke suku kata, konsonan tegang, vokal gabungan, dan kosakata. Setiap percobaan memilih 6 soal secara acak dari bank soal tiap level.</p>`;const level=quizLevels[quizLevel];if(quizFinished){const percent=Math.round(quizScore/quizQuestions.length*100);return `${levelMenu}<section class="card practice-card" style="text-align:center"><div class="stat-icon" style="margin:5px auto 12px;width:48px;height:48px">${icon(percent>=70?"trophy":"rotate-ccw",24)}</div><div class="question-label">${level.title} selesai</div><h2 style="margin:8px 0;font-size:26px">${percent}%</h2><p class="page-description">${quizScore} dari ${quizQuestions.length} jawaban benar. ${percent>=70?"Hebat! Pilih level berikutnya atau ulangi untuk memperkuat ingatan.":"Ulangi level ini atau pelajari materinya sebelum lanjut."}</p><button class="primary-btn" data-quiz="restart">Ulangi level</button></section>`}const item=quizQuestions[quizIndex];return `${levelMenu}<section class="card practice-card"><div class="question-label">${level.title} · ${level.description}</div><div style="display:flex;justify-content:space-between;color:var(--muted);font-size:10px;margin-top:12px"><span>Pertanyaan ${quizIndex+1} dari ${quizQuestions.length}</span><span>Skor: ${quizScore}</span></div><div class="progress-track practice-progress"><div class="progress-fill" style="width:${(quizIndex/quizQuestions.length)*100}%"></div></div><div class="question-label">Pilih jawaban yang paling tepat</div><h2 class="question-title">${item.question}</h2><div class="answer-list">${item.options.map((option,index)=>{let state="";if(quizChoice!==null){if(index===item.answer)state="correct";else if(index===quizChoice)state="incorrect"}return `<button class="answer-option ${state}" data-answer="${index}" ${quizChoice!==null?"disabled":""}>${String.fromCharCode(65+index)}. ${option} ${quizChoice!==null&&index===item.answer?"✓":""}</button>`}).join("")}</div>${quizChoice!==null?`<div class="feedback"><strong>${quizChoice===item.answer?"Benar! 🎉":"Belum tepat."}</strong> ${item.explanation}</div>`:""}<div class="practice-footer"><span style="color:var(--muted);font-size:10px">${quizScore} benar sejauh ini</span>${quizChoice!==null?`<button class="primary-btn" data-quiz="next">${quizIndex===quizQuestions.length-1?"Lihat hasil":"Lanjut"} ${icon("arrow-right",14)}</button>`:""}</div></section>`}
+    function renderQuiz(){
+      const levelMenu=`<div class="section-heading"><h2>Pilih level latihan</h2><span class="tag">${quizLevels.length} level · 50 soal per level</span></div><div class="scenario-grid">${quizLevels.map((level,index)=>`<button class="scenario-choice ${quizLevel===index?"selected":""}" data-quiz-level="${index}">${level.title}<small class="level-question-count">${level.questions.length} soal · ${QUIZ_QUESTIONS_PER_RUN} tiap putaran</small></button>`).join("")}</div>`;
+      if(quizLevel<0)return `${levelMenu}<p class="page-description">Pilih level untuk mengerjakan 10 soal acak dari bank 50 soal. Soal pada putaran berikutnya tidak akan berulang sampai semua soal dalam level tersebut terpakai.</p>`;
+      const level=quizLevels[quizLevel];
+      if(quizFinished){
+        const percent=Math.round(quizScore/quizQuestions.length*100);
+        return `${levelMenu}<section class="card practice-card" style="text-align:center"><div class="stat-icon" style="margin:5px auto 12px;width:48px;height:48px">${icon(percent>=70?"trophy":"rotate-ccw",24)}</div><div class="question-label">${level.title} · Putaran selesai</div><h2 style="margin:8px 0;font-size:26px">${percent}%</h2><p class="page-description">${quizScore} dari ${QUIZ_QUESTIONS_PER_RUN} jawaban benar. ${percent>=70?"Hebat! Lanjutkan putaran berikutnya untuk mendapatkan soal berbeda.":"Pelajari lagi materinya, lalu coba putaran berikutnya."}</p><button class="primary-btn" data-quiz="restart">Putaran berikutnya · 10 soal</button></section>`;
+      }
+      const item=quizQuestions[quizIndex];
+      return `${levelMenu}<section class="card practice-card"><div class="question-label">${level.title} · ${level.description}</div><div style="display:flex;justify-content:space-between;color:var(--muted);font-size:10px;margin-top:12px"><span>Pertanyaan ${quizIndex+1} dari ${QUIZ_QUESTIONS_PER_RUN}</span><span>Skor: ${quizScore}</span></div><div class="progress-track practice-progress"><div class="progress-fill" style="width:${((quizIndex+(quizChoice!==null?1:0))/QUIZ_QUESTIONS_PER_RUN)*100}%"></div></div><div class="question-label">Pilih jawaban yang paling tepat</div><h2 class="question-title">${item.question}</h2><div class="answer-list">${item.options.map((option,index)=>{let state="";if(quizChoice!==null){if(index===item.answer)state="correct";else if(index===quizChoice)state="incorrect"}return `<button class="answer-option ${state}" data-answer="${index}" ${quizChoice!==null?"disabled":""}>${String.fromCharCode(65+index)}. ${option} ${quizChoice!==null&&index===item.answer?"✓":""}</button>`}).join("")}</div>${quizChoice!==null?`<div class="feedback"><strong>${quizChoice===item.answer?"Benar! 🎉":"Belum tepat."}</strong> ${item.explanation}</div>`:""}<div class="practice-footer"><span style="color:var(--muted);font-size:10px">${quizScore} benar sejauh ini</span>${quizChoice!==null?`<button class="primary-btn" data-quiz="next">${quizIndex===quizQuestions.length-1?"Lihat hasil":"Lanjut"} ${icon("arrow-right",14)}</button>`:""}</div></section>`;
+    }
     function renderWordBuild(){const challenge=wordChallenges[buildIndex%wordChallenges.length];const options=[...challenge.tokens,...challenge.distractors];return `<section class="card practice-card"><div class="question-label">Susun kata • Tantangan ${buildIndex%wordChallenges.length+1}</div><h2 class="question-title">${challenge.prompt}</h2><div class="build-answer" aria-label="Susunan jawaban">${buildSelected.map((token,index)=>`<button class="token" data-remove-token="${index}">${token} ×</button>`).join("")||`<span style="align-self:center;color:var(--muted);font-size:10px">Ketuk kata di bawah sesuai urutan kalimat.</span>`}</div><div class="token-bank">${options.map((token,index)=>`<button class="token" data-token="${index}" ${buildSelected.filter(item=>item===token).length>=options.slice(0,index+1).filter(item=>item===token).length?"disabled":""}>${token}</button>`).join("")}</div>${buildChecked?`<div class="feedback"><strong>${isBuildCorrect(challenge)?"Benar! 🎉":"Perhatikan susunannya."}</strong> ${challenge.explanation}</div>`:""}<div class="practice-footer"><button class="secondary-btn" data-build="clear">Hapus susunan</button><button class="primary-btn" data-build="${buildChecked?"next":"check"}" ${!buildChecked&&buildSelected.length===0?"disabled":""}>${buildChecked?"Tantangan berikutnya":"Periksa jawaban"} ${icon(buildChecked?"arrow-right":"check",14)}</button></div></section>`}
     function isBuildCorrect(challenge){return JSON.stringify(buildSelected)===JSON.stringify(challenge.answer)}
     function renderAbout(){return `<div class="eyebrow">${icon("info",14)} TENTANG K-LINGO ID</div>
@@ -528,18 +676,48 @@
     function lessonsDone(id){return progress.completedLessons.includes(id)}
     function progressRow(title,percent,note){return `<div class="progress-row"><div class="progress-text"><div style="display:flex;justify-content:space-between;margin-bottom:7px"><strong>${title}</strong><span class="progress-num">${note}</span></div><div class="progress-track"><div class="progress-fill" style="width:${percent}%"></div></div></div><strong class="progress-num">${percent}%</strong></div>`}
     function bindPageEvents(){document.querySelectorAll("[data-go]").forEach(element=>element.addEventListener("click",()=>navigate(element.dataset.go)));document.querySelectorAll("[data-letter]").forEach(element=>element.addEventListener("click",()=>{const [type,index]=element.dataset.letter.split(":");showLetter(type,index)}));document.querySelectorAll("[data-complete]").forEach(element=>element.addEventListener("click",()=>completeLesson(element.dataset.complete)));document.querySelectorAll("[data-category]").forEach(button=>button.addEventListener("click",()=>{activeCategory=button.dataset.category;renderPage();document.getElementById("vocabSearch")?.focus()}));const search=document.getElementById("vocabSearch");if(search)search.addEventListener("input",event=>{searchQuery=event.target.value;const cursor=event.target.selectionStart;renderPage();const next=document.getElementById("vocabSearch");next.focus();next.setSelectionRange(cursor,cursor)});document.querySelectorAll("[data-speak]").forEach(button=>button.addEventListener("click",()=>speak(button.dataset.speak)));document.querySelectorAll("[data-know]").forEach(button=>button.addEventListener("click",()=>toggleKnown(button.dataset.know)));document.querySelectorAll("[data-mode]").forEach(button=>button.addEventListener("click",()=>{practiceMode=button.dataset.mode;renderPage()}));document.querySelectorAll("[data-flash]").forEach(button=>button.addEventListener("click",()=>handleFlash(button.dataset.flash)));const flash=document.getElementById("flashCard");if(flash){flash.addEventListener("click",()=>{flashRevealed=!flashRevealed;markStudy();renderPage()});flash.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();flash.click()}})}document.querySelectorAll("[data-quiz-level]").forEach(button=>button.addEventListener("click",()=>startQuiz(Number(button.dataset.quizLevel))));document.querySelectorAll("[data-answer]").forEach(button=>button.addEventListener("click",()=>answerQuiz(Number(button.dataset.answer))));document.querySelectorAll("[data-quiz]").forEach(button=>button.addEventListener("click",()=>handleQuiz(button.dataset.quiz)));document.querySelectorAll("[data-token]").forEach(button=>button.addEventListener("click",()=>{if(buildChecked)return;const challenge=wordChallenges[buildIndex%wordChallenges.length];const choices=[...challenge.tokens,...challenge.distractors];const index=Number(button.dataset.token);const countBefore=choices.slice(0,index).filter(token=>token===choices[index]).length;const usedCount=buildSelected.filter(token=>token===choices[index]).length;if(usedCount===countBefore){buildSelected.push(choices[index]);markStudy();renderPage()}}));document.querySelectorAll("[data-remove-token]").forEach(button=>button.addEventListener("click",()=>{if(buildChecked)return;buildSelected.splice(Number(button.dataset.removeToken),1);renderPage()}));document.querySelectorAll("[data-build]").forEach(button=>button.addEventListener("click",()=>handleBuild(button.dataset.build)))}
+    function bindHangulPracticeEvents(){
+      document.querySelectorAll("[data-hangul-mode]").forEach(button=>button.addEventListener("click",()=>{startHangulPractice(button.dataset.hangulMode);renderPage()}));
+      const form=document.getElementById("hangulPracticeForm");
+      if(form)form.addEventListener("submit",event=>{event.preventDefault();checkHangulPracticeAnswer()});
+      document.querySelectorAll("[data-hangul-next]").forEach(button=>button.addEventListener("click",nextHangulPractice));
+      document.querySelectorAll("[data-hangul-restart]").forEach(button=>button.addEventListener("click",()=>{startHangulPractice();renderPage()}));
+    }
     function bindScenarioEvents(){document.querySelectorAll("[data-scenario]").forEach(button=>button.addEventListener("click",()=>{scenarioIndex=Number(button.dataset.scenario);scenarioStep=0;scenarioChoice=null;scenarioFinished=false;renderPage()}));document.querySelectorAll("[data-scenario-answer]").forEach(button=>button.addEventListener("click",()=>{if(scenarioChoice!==null)return;scenarioChoice=Number(button.dataset.scenarioAnswer);markStudy();renderPage()}));document.querySelectorAll("[data-scenario-action]").forEach(button=>button.addEventListener("click",()=>{if(button.dataset.scenarioAction==="restart"){scenarioStep=0;scenarioChoice=null;scenarioFinished=false}else if(scenarioStep<scenarios[scenarioIndex].steps.length-1){scenarioStep++;scenarioChoice=null}else{scenarioFinished=true;const id=scenarios[scenarioIndex].id;if(!progress.completedScenarios.includes(id))progress.completedScenarios.push(id);saveProgress();markStudy();toast("Skenario selesai! Progresmu tersimpan ✨")}renderPage()}))}
     function toggleKnown(word){markStudy();if(progress.knownWords.includes(word))progress.knownWords=progress.knownWords.filter(item=>item!==word);else progress.knownWords.push(word);saveProgress();renderPage()}
     function handleFlash(action){if(action==="known"){const word=vocabulary[flashIndex%vocabulary.length].word;if(!progress.knownWords.includes(word))progress.knownWords.push(word);markStudy();saveProgress()}if(action==="next"||action==="known"){flashIndex=(flashIndex+1)%vocabulary.length;flashRevealed=false;markStudy()}if(action==="prev"){flashIndex=(flashIndex-1+vocabulary.length)%vocabulary.length;flashRevealed=false}if(action==="again")flashRevealed=!flashRevealed;renderPage()}
     function shuffleQuestions(questions){const shuffled=[...questions];for(let index=shuffled.length-1;index>0;index--){const swapIndex=Math.floor(Math.random()*(index+1));[shuffled[index],shuffled[swapIndex]]=[shuffled[swapIndex],shuffled[index]]}return shuffled}
-    function startQuiz(levelIndex){quizLevel=levelIndex;quizQuestions=shuffleQuestions(quizLevels[levelIndex].questions).slice(0,6);quizIndex=0;quizScore=0;quizChoice=null;quizFinished=false;renderPage()}
+    function drawQuizQuestions(levelIndex){
+      let deck=quizDecks.get(levelIndex);
+      if(!deck||deck.cursor+QUIZ_QUESTIONS_PER_RUN>deck.questions.length){
+        let questions=shuffleQuestions(quizLevels[levelIndex].questions);
+        if(deck?.previousIds?.length){
+          const previousIds=new Set(deck.previousIds);
+          const nextRun=questions.filter(item=>!previousIds.has(item.id)).slice(0,QUIZ_QUESTIONS_PER_RUN);
+          const selectedIds=new Set(nextRun.map(item=>item.id));
+          questions=[...nextRun,...questions.filter(item=>!selectedIds.has(item.id))];
+        }
+        deck={questions,cursor:0,previousIds:deck?.previousIds||[]};
+      }
+      const drawn=deck.questions.slice(deck.cursor,deck.cursor+QUIZ_QUESTIONS_PER_RUN);
+      if(drawn.length!==QUIZ_QUESTIONS_PER_RUN)throw new Error("Jumlah soal pada putaran kuis tidak sesuai.");
+      deck.cursor+=QUIZ_QUESTIONS_PER_RUN;
+      deck.previousIds=drawn.map(item=>item.id);
+      quizDecks.set(levelIndex,deck);
+      return drawn;
+    }
+    function startQuiz(levelIndex){quizLevel=levelIndex;quizQuestions=drawQuizQuestions(levelIndex);quizIndex=0;quizScore=0;quizChoice=null;quizFinished=false;renderPage()}
     function answerQuiz(choice){if(quizChoice!==null)return;quizChoice=choice;if(choice===quizQuestions[quizIndex].answer)quizScore++;markStudy();renderPage()}
     function handleQuiz(action){if(action==="restart"){startQuiz(quizLevel);return}if(quizIndex===quizQuestions.length-1){quizFinished=true;progress.quizRuns++;progress.quizBest=Math.max(progress.quizBest,Math.round(quizScore/quizQuestions.length*100));markStudy();saveProgress()}else{quizIndex++;quizChoice=null}renderPage()}
+    function startHangulPractice(mode=hangulPracticeMode){if(!hangulPracticeBanks[mode])throw new Error(`Mode latihan Hangeul tidak dikenal: ${mode}`);hangulPracticeMode=mode;hangulPracticeOrder=shuffleQuestions([...hangulPracticeBanks[mode]]);hangulPracticeIndex=0;hangulPracticeAnswer="";hangulPracticeChecked=false;hangulPracticeCorrect=false;hangulPracticeScore=0;hangulPracticeFinished=false}
+    function normalizeHangulPracticeAnswer(answer){return answer.normalize("NFC").toLocaleLowerCase().replace(/[\s.,!?'-]/g,"")}
+    function checkHangulPracticeAnswer(){if(hangulPracticeChecked||hangulPracticeFinished)return;const input=document.getElementById("hangulPracticeInput");hangulPracticeAnswer=input.value.trim();if(!hangulPracticeAnswer){toast("Tulis jawaban terlebih dahulu.");return}const item=hangulPracticeOrder[hangulPracticeIndex];const expected=hangulPracticeMode==="latin-to-hangul"?item.word:item.roman;hangulPracticeCorrect=normalizeHangulPracticeAnswer(hangulPracticeAnswer)===normalizeHangulPracticeAnswer(expected);hangulPracticeChecked=true;if(hangulPracticeCorrect)hangulPracticeScore++;markStudy();renderPage()}
+    function nextHangulPractice(){if(!hangulPracticeChecked)return;if(hangulPracticeIndex===hangulPracticeOrder.length-1){hangulPracticeFinished=true}else{hangulPracticeIndex++;hangulPracticeAnswer="";hangulPracticeChecked=false;hangulPracticeCorrect=false}renderPage()}
     function handleBuild(action){if(action==="clear"){buildSelected=[];buildChecked=false}else if(action==="check"){buildChecked=true;markStudy()}else if(action==="next"){buildIndex++;buildSelected=[];buildChecked=false;markStudy()}renderPage()}
     document.getElementById("themeToggle").addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=next;localStorage.setItem("klingo-id-theme",next);document.getElementById("themeToggle").innerHTML=icon(next==="dark"?"sun":"moon");refreshIcons()});
     document.getElementById("accountButton").addEventListener("click",handleAccountButton);
     document.getElementById("authGateButton").addEventListener("click",handleAccountButton);
-    const storedTheme=localStorage.getItem("klingo-id-theme");if(storedTheme==="dark")document.documentElement.dataset.theme="dark";document.getElementById("themeToggle").innerHTML=icon(storedTheme==="dark"?"sun":"moon");renderNav();renderPage();initializeFirebase();loadVocabulary();
+    const storedTheme=localStorage.getItem("klingo-id-theme");if(storedTheme==="dark")document.documentElement.dataset.theme="dark";document.getElementById("themeToggle").innerHTML=icon(storedTheme==="dark"?"sun":"moon");startHangulPractice();renderNav();renderPage();initializeFirebase();loadVocabulary();
   </script>
 </body>
 </html>
