@@ -22,7 +22,7 @@
     [data-theme="dark"] .answer-option.incorrect{background:#40292d;color:#ff9ca2}
     @media(max-width:1050px){.sidebar{width:218px}.main-area{margin-left:218px}.content{padding-right:25px;padding-left:25px}.topbar{padding:0 25px}.letter-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
     @media(max-width:760px){.sidebar{display:none}.main-area{margin:0}.topbar{height:61px;padding:0 17px}.content{padding:23px 16px 98px}.welcome{margin-bottom:18px}.welcome h1{font-size:27px}.date-pill{display:none}.hero{padding:21px;min-height:178px}.hero:after{right:-2%;font-size:110px}.hero h2{font-size:21px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:13px 0 23px}.stat-card{padding:13px}.stat-value{font-size:21px}.course-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.course-card{padding:13px}.course-card p{min-height:48px}.letter-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.letter-tile{min-height:78px}.letter-glyph{font-size:25px}.grammar-grid{grid-template-columns:1fr}.progress-layout{grid-template-columns:1fr}.practice-card{padding:18px}.mobile-nav{position:fixed;inset:auto 0 0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);padding:8px 5px max(8px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface);box-shadow:0 -8px 24px #2222440a}.mobile-nav .nav-button{display:grid;justify-items:center;gap:4px;padding:6px 1px;border-radius:10px;font-size:8px}.mobile-nav .nav-icon{width:19px;height:19px}.mobile-nav .nav-button.active{background:transparent}.section-heading{margin-top:20px}.page-title{font-size:24px}.top-actions{gap:7px}.avatar{width:34px;height:34px}}
-    @media(max-width:760px){.mobile-nav{grid-template-columns:none;display:flex;overflow-x:auto}.mobile-nav .nav-button{flex:0 0 74px}.mobile-nav .nav-button[data-page="hangul-practice"]{margin:0;width:auto;border-left:0}}
+    @media(max-width:760px){.mobile-nav{grid-template-columns:none;display:flex;overflow-x:auto}.mobile-nav .nav-button{flex:0 0 74px}.mobile-nav .nav-button[data-page="hangul-practice"]{margin:0;width:auto;border-left:0}.hangul-keyboard{padding:9px}.hangul-key-row{gap:3px}.hangul-key{height:44px;font-size:15px}.hangul-key-action{flex-basis:62px}}
     @media(max-width:390px){.letter-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.course-grid{grid-template-columns:1fr}.course-card p{min-height:0}.hero p{max-width:88%}.vocab-hangul{min-width:70px}.tag{display:none}}
   </style>
   <style>
@@ -62,10 +62,18 @@
     .nav-button[data-page="hangul-practice"]{margin:0 0 5px 18px;width:calc(100% - 18px);padding:9px 10px;border-left:1px solid var(--line);font-size:12px}
     .hangul-keyboard-notice{margin:0 0 10px;padding:11px 12px;border:1px solid #dcd8ff;border-radius:11px;background:var(--soft);color:var(--text);font-size:11px;line-height:1.55}
     .hangul-keyboard{margin-top:11px;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--soft)}
-    .hangul-key-row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:7px}
-    .hangul-key{min-width:36px;height:39px;padding:0 9px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);font-size:17px;font-weight:750}
+    .hangul-key-row{display:flex;justify-content:center;gap:5px;margin-top:7px}
+    .hangul-key{flex:1;min-width:0;height:47px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font-size:17px;font-weight:750}
+    .hangul-key-latin{color:var(--muted);font-size:8px;font-weight:600;line-height:1}
     .hangul-key:hover{border-color:var(--primary);background:var(--surface)}
-    .hangul-key-action{min-width:72px;font-size:10px}
+    .hangul-key-action{flex:0 1 74px;font-size:10px}
+    .hangul-key-space{flex:1 1 150px}
+    .hangul-key-shift.selected{border-color:var(--primary);background:var(--primary);color:#fff}
+    .hangul-key-shift.selected .hangul-key-latin{color:#eeecff}
+    .hangul-practice-feedback{margin-top:12px;padding:12px;border-radius:11px;background:var(--soft);font-size:12px;line-height:1.6}
+    .hangul-practice-feedback.error{border:1px solid #ffc1c4;background:#fff2f2;color:#8f3640}
+    [data-theme="dark"] .hangul-practice-feedback.error{border-color:#704149;background:#40292d;color:#ffb1b5}
+    .hangul-practice-hint{margin-top:9px}
     .hangul-practice-prompt{margin:14px 0;padding:16px;border-radius:13px;background:var(--soft);text-align:center}
     .hangul-practice-prompt strong{display:block;color:var(--primary-dark);font-size:24px}
     .hangul-practice-input{width:100%;height:44px;margin:8px 0 12px;padding:0 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--text);font-size:14px}
@@ -538,7 +546,7 @@
     const hasFirebaseConfig=Object.values(FIREBASE_CONFIG).every(value=>typeof value==="string"&&value.trim());
     let progress=normalizeProgress(readProgress());
     let authUser=null,authClient=null,firestore=null,cloudSyncReady=false;
-    let activePage="home",activeCategory="Semua",searchQuery="",vocabVisibleCount=30,lastVocabCategory="Semua",lastVocabQuery="",vocabularyReady=false,practiceMode="flashcards",flashIndex=0,flashRevealed=false,quizLevel=-1,quizQuestions=[],quizIndex=0,quizScore=0,quizChoice=null,quizFinished=false,buildIndex=0,buildSelected=[],buildChecked=false,scenarioIndex=0,scenarioStep=0,scenarioChoice=null,scenarioFinished=false,hangulPracticeMode="latin-to-hangul",hangulPracticeOrder=[],hangulPracticeIndex=0,hangulPracticeAnswer="",hangulPracticeChecked=false,hangulPracticeCorrect=false,hangulPracticeScore=0,hangulPracticeFinished=false,hangulPracticeKeyboardVisible=false;
+    let activePage="home",activeCategory="Semua",searchQuery="",vocabVisibleCount=30,lastVocabCategory="Semua",lastVocabQuery="",vocabularyReady=false,practiceMode="flashcards",flashIndex=0,flashRevealed=false,quizLevel=-1,quizQuestions=[],quizIndex=0,quizScore=0,quizChoice=null,quizFinished=false,buildIndex=0,buildSelected=[],buildChecked=false,scenarioIndex=0,scenarioStep=0,scenarioChoice=null,scenarioFinished=false,hangulPracticeMode="latin-to-hangul",hangulPracticeOrder=[],hangulPracticeIndex=0,hangulPracticeAnswer="",hangulPracticeChecked=false,hangulPracticeCorrect=false,hangulPracticeScore=0,hangulPracticeFinished=false,hangulPracticeKeyboardVisible=false,hangulPracticeKeyboardShifted=false,hangulPracticeJamoBuffer="",hangulPracticeWrongAttempts=0,hangulPracticeWrongAnswer=false,hangulPracticeHintVisible=false;
     const pageNames=Object.fromEntries([...navItems,...infoNavItems].map(item=>[item.id,item.label]));
     function normalizeProgress(value){const data=value&&typeof value==="object"?value:{};return{...defaultProgress,...data,completedLessons:Array.isArray(data.completedLessons)?data.completedLessons:[],knownWords:Array.isArray(data.knownWords)?data.knownWords:[],completedScenarios:Array.isArray(data.completedScenarios)?data.completedScenarios:[],studyDays:Array.isArray(data.studyDays)?data.studyDays:[]}}
     function readProgress(key=STORAGE_KEY){try{return JSON.parse(localStorage.getItem(key)||"{}")}catch(error){console.warn("Progres lokal tidak dapat dibaca:",error);return{}}}
@@ -626,11 +634,20 @@
       const item=hangulPracticeOrder[hangulPracticeIndex];
       const prompt=item?(latinToHangul?item.roman:item.word):"";
       const answerLabel=latinToHangul?"Hangeul":"Latin";
-      const virtualKeyboard=latinToHangul?`<div class="hangul-keyboard-notice" role="status">${hangulPracticeKeyboardVisible?"Pilih huruf pada keyboard virtual untuk mengetik jawaban Hangeul.":"Tekan “Tampilkan keyboard Hangeul” terlebih dahulu untuk mengetik jawaban dengan keyboard virtual."}</div><button class="secondary-btn" type="button" data-hangul-keyboard-toggle aria-expanded="${hangulPracticeKeyboardVisible}" aria-controls="hangulVirtualKeyboard">${hangulPracticeKeyboardVisible?"Sembunyikan keyboard Hangeul":"Tampilkan keyboard Hangeul"} ${icon(hangulPracticeKeyboardVisible?"chevron-up":"keyboard",14)}</button>${hangulPracticeKeyboardVisible?`<div class="hangul-keyboard" id="hangulVirtualKeyboard" aria-label="Keyboard virtual Hangeul">${renderHangulKeyboardRow(["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ"])}${renderHangulKeyboardRow(["ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"])}${renderHangulKeyboardRow(["ㅏ","ㅐ","ㅑ","ㅒ","ㅓ","ㅔ","ㅕ","ㅖ","ㅗ","ㅛ"])}${renderHangulKeyboardRow(["ㅘ","ㅙ","ㅚ","ㅜ","ㅝ","ㅞ","ㅟ","ㅠ","ㅡ","ㅢ","ㅣ"])}<div class="hangul-key-row"><button class="hangul-key hangul-key-action" type="button" data-hangul-key-action="space">띄어쓰기</button><button class="hangul-key hangul-key-action" type="button" data-hangul-key-action="backspace" aria-label="한 글자 지우기">⌫ 지우기</button><button class="hangul-key hangul-key-action" type="button" data-hangul-key-action="clear">전체 지우기</button></div></div>`:""}`:"";
-      const completion=hangulPracticeFinished?`<div class="question-label">Latihan selesai</div><h2 style="margin:8px 0;font-size:26px">${hangulPracticeScore}/50 benar</h2><p class="page-description">Kamu telah menyelesaikan 50 tugas pada mode ${modeLabel}. Ganti mode untuk mengerjakan 50 tugas lainnya.</p><button class="primary-btn" data-hangul-restart>Ulangi 50 tugas</button>`:`<div style="display:flex;justify-content:space-between;color:var(--muted);font-size:10px"><span>Tugas ${hangulPracticeIndex+1} dari 50</span><span>Skor: ${hangulPracticeScore}</span></div><div class="progress-track practice-progress"><div class="progress-fill" style="width:${(hangulPracticeIndex/50)*100}%"></div></div><div class="hangul-practice-prompt"><span class="question-label">${latinToHangul?"Ubah romanisasi ke Hangeul":"Baca Hangeul dengan romanisasi"}</span><strong lang="${latinToHangul?"en":"ko"}">${prompt}</strong><span style="display:block;margin-top:6px;color:var(--muted);font-size:11px">${item.meaning}</span></div>${virtualKeyboard}<form id="hangulPracticeForm"><label for="hangulPracticeInput" style="font-size:11px;font-weight:750">Tulis jawaban dalam ${answerLabel}</label><input class="hangul-practice-input" id="hangulPracticeInput" type="text" lang="${latinToHangul?"ko":"en"}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${latinToHangul?"Ketik dalam Hangeul...":"Ketik romanisasi..."}" value="${escapeHTML(hangulPracticeAnswer)}" ${hangulPracticeChecked?"disabled":""}><button class="primary-btn" type="submit" ${hangulPracticeChecked?"disabled":""}>Periksa jawaban ${icon("check",14)}</button></form>${hangulPracticeChecked?`<div class="hangul-practice-result" role="status"><strong>${hangulPracticeCorrect?"Tepat! 🎉":"Belum tepat."}</strong> Jawaban: <span lang="ko">${item.word}</span> · ${item.roman} (${item.meaning})</div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="primary-btn" data-hangul-next>${hangulPracticeIndex===49?"Lihat hasil":"Tugas berikutnya"} ${icon("arrow-right",14)}</button></div>`:""}`;
+      const expected=hangulPracticeMode==="latin-to-hangul"?item?.word:item?.roman;
+      const virtualKeyboard=latinToHangul?`<div class="hangul-keyboard-notice" role="status">${hangulPracticeKeyboardVisible?"Gunakan tombol Hangeul di bawah. Jamo akan tersusun otomatis menjadi blok suku kata.":"Tekan “Tampilkan keyboard Hangeul” terlebih dahulu. Huruf yang dipilih akan tersusun otomatis menjadi blok suku kata."}</div><button class="secondary-btn" type="button" data-hangul-keyboard-toggle aria-expanded="${hangulPracticeKeyboardVisible}" aria-controls="hangulVirtualKeyboard">${hangulPracticeKeyboardVisible?"Sembunyikan keyboard Hangeul":"Tampilkan keyboard Hangeul"} ${icon(hangulPracticeKeyboardVisible?"chevron-up":"keyboard",14)}</button>${hangulPracticeKeyboardVisible?`<div class="hangul-keyboard" id="hangulVirtualKeyboard" aria-label="Keyboard virtual Hangeul">${hangulKeyboardRows.map(renderHangulKeyboardRow).join("")}<div class="hangul-key-row hangul-key-controls"><button class="hangul-key hangul-key-action hangul-key-shift ${hangulPracticeKeyboardShifted?"selected":""}" type="button" data-hangul-key-action="shift" aria-pressed="${hangulPracticeKeyboardShifted}"><span class="hangul-key-latin">SHIFT</span>⇧</button><button class="hangul-key hangul-key-action hangul-key-space" type="button" data-hangul-key-action="space">SPASI</button><button class="hangul-key hangul-key-action" type="button" data-hangul-key-action="clear">HAPUS</button></div></div>`:""}`:"";
+      const feedback=hangulPracticeChecked?`<div class="hangul-practice-feedback" role="status"><strong>Benar! 🎉</strong> Jawabanmu tepat. Kamu bisa lanjut ke tugas berikutnya.</div>`:hangulPracticeWrongAnswer?`<div class="hangul-practice-feedback error" role="status"><strong>Belum tepat.</strong> Coba lagi. Kesalahan: ${hangulPracticeWrongAttempts} dari 3. Jawaban tidak ditampilkan.</div>`:"";
+      const hint=hangulPracticeWrongAttempts>=3&&!hangulPracticeHintVisible&&!hangulPracticeChecked?`<button class="secondary-btn hangul-practice-hint" type="button" data-hangul-hint>${icon("lightbulb",14)} Lihat petunjuk jawaban</button>`:"";
+      const revealedHint=hangulPracticeHintVisible&&!hangulPracticeChecked?`<div class="hangul-practice-feedback" role="status"><strong>Petunjuk:</strong> Jawaban yang tepat adalah <span lang="${latinToHangul?"ko":"en"}">${escapeHTML(expected||"")}</span>. Ketik jawaban tersebut untuk membuka tombol lanjut.</div>`:"";
+      const completion=hangulPracticeFinished?`<div class="question-label">Latihan selesai</div><h2 style="margin:8px 0;font-size:26px">${hangulPracticeScore}/50 benar</h2><p class="page-description">Kamu telah menyelesaikan 50 tugas pada mode ${modeLabel}. Ganti mode untuk mengerjakan 50 tugas lainnya.</p><button class="primary-btn" data-hangul-restart>Ulangi 50 tugas</button>`:`<div style="display:flex;justify-content:space-between;color:var(--muted);font-size:10px"><span>Tugas ${hangulPracticeIndex+1} dari 50</span><span>Skor: ${hangulPracticeScore}</span></div><div class="progress-track practice-progress"><div class="progress-fill" style="width:${(hangulPracticeIndex/50)*100}%"></div></div><div class="hangul-practice-prompt"><span class="question-label">${latinToHangul?"Ubah romanisasi ke Hangeul":"Baca Hangeul dengan romanisasi"}</span><strong lang="${latinToHangul?"en":"ko"}">${prompt}</strong><span style="display:block;margin-top:6px;color:var(--muted);font-size:11px">${item.meaning}</span></div>${virtualKeyboard}<form id="hangulPracticeForm"><label for="hangulPracticeInput" style="font-size:11px;font-weight:750">Tulis jawaban dalam ${answerLabel}</label><input class="hangul-practice-input" id="hangulPracticeInput" type="text" lang="${latinToHangul?"ko":"en"}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${latinToHangul?"Ketik dalam Hangeul...":"Ketik romanisasi..."}" value="${escapeHTML(hangulPracticeAnswer)}" ${hangulPracticeChecked?"disabled":""}><button class="primary-btn" type="submit" ${hangulPracticeChecked?"disabled":""}>Periksa jawaban ${icon("check",14)}</button></form>${feedback}${hint}${revealedHint}<div class="practice-footer"><span style="color:var(--muted);font-size:10px">${hangulPracticeChecked?"Jawaban benar":hangulPracticeWrongAttempts>=3?"Petunjuk tersedia":"Tombol lanjut terbuka setelah jawaban benar"}</span><button class="primary-btn" type="button" data-hangul-next ${hangulPracticeChecked?"":"disabled"}>${hangulPracticeIndex===49?"Lihat hasil":"Lanjut"} ${icon("arrow-right",14)}</button></div>`;
       return `<section class="card hangul-practice" aria-labelledby="hangulPracticeTitle"><div class="eyebrow">${icon("pencil-line",14)} LATIHAN AKTIF</div><h2 class="page-title" id="hangulPracticeTitle">Menulis dan membaca Hangeul</h2><p class="page-description">Tersedia 100 tugas: 50 romanisasi ke Hangeul dan 50 Hangeul ke romanisasi.</p><div class="card" style="padding:14px 16px;margin-bottom:14px;font-size:11px;line-height:1.7"><strong>Materi singkat</strong><p style="margin:5px 0 0;color:var(--muted)">Romanisasi (Latin) membantu menunjukkan bunyi, sedangkan Hangeul ditulis dalam blok suku kata. Contoh: <span lang="en">ga</span> → <span lang="ko">가</span>; baca <span lang="ko">가</span> → tulis <span lang="en">ga</span>. Setelah memeriksa jawaban, arti kata juga akan ditampilkan.</p></div><div class="hangul-practice-modes"><button class="mode-tab ${latinToHangul?"selected":""}" data-hangul-mode="latin-to-hangul">Latin → Hangeul</button><button class="mode-tab ${!latinToHangul?"selected":""}" data-hangul-mode="hangul-to-latin">Hangeul → Latin</button></div><div class="card practice-card" style="padding:18px;text-align:left">${completion}</div></section>`;
     }
-    function renderHangulKeyboardRow(keys){return `<div class="hangul-key-row">${keys.map(key=>`<button class="hangul-key" type="button" data-hangul-key="${key}" aria-label="Masukkan huruf ${key}" lang="ko">${key}</button>`).join("")}</div>`}
+    const hangulKeyboardRows=[
+      [{key:"q",normal:"ㅂ",shifted:"ㅃ"},{key:"w",normal:"ㅈ",shifted:"ㅉ"},{key:"e",normal:"ㄷ",shifted:"ㄸ"},{key:"r",normal:"ㄱ",shifted:"ㄲ"},{key:"t",normal:"ㅅ",shifted:"ㅆ"},{key:"y",normal:"ㅛ"},{key:"u",normal:"ㅕ"},{key:"i",normal:"ㅑ"},{key:"o",normal:"ㅐ",shifted:"ㅒ"},{key:"p",normal:"ㅔ",shifted:"ㅖ"}],
+      [{key:"a",normal:"ㅁ"},{key:"s",normal:"ㄴ"},{key:"d",normal:"ㅇ"},{key:"f",normal:"ㄹ"},{key:"g",normal:"ㅎ"},{key:"h",normal:"ㅗ"},{key:"j",normal:"ㅓ"},{key:"k",normal:"ㅏ"},{key:"l",normal:"ㅣ"}],
+      [{key:"z",normal:"ㅋ"},{key:"x",normal:"ㅌ"},{key:"c",normal:"ㅊ"},{key:"v",normal:"ㅍ"},{key:"b",normal:"ㅠ"},{key:"n",normal:"ㅜ"},{key:"m",normal:"ㅡ"},{action:"backspace",label:"⌫",latin:"HAPUS"}]
+    ];
+    function renderHangulKeyboardRow(keys){return `<div class="hangul-key-row">${keys.map(item=>item.action?`<button class="hangul-key hangul-key-action" type="button" data-hangul-key-action="${item.action}" aria-label="Hapus satu huruf"><span class="hangul-key-latin">${item.latin}</span>${item.label}</button>`:(()=>{const glyph=hangulPracticeKeyboardShifted&&item.shifted?item.shifted:item.normal;return `<button class="hangul-key" type="button" data-hangul-key="${glyph}" aria-label="Tombol ${item.key}, huruf ${glyph}" lang="ko"><span class="hangul-key-latin">${item.key.toUpperCase()}</span>${glyph}</button>`})()).join("")}</div>`}
     function letterTile(item,index,type){return `<button class="letter-tile" data-letter="${type}:${index}" aria-label="Lihat detail huruf ${item.letter}"><span class="letter-glyph" lang="ko">${item.letter}</span><span class="letter-roman">${item.roman}</span></button>`}
     function showLetter(type,index){const groups={consonant:consonants,tense:tenseConsonants,vowel:vowels,compound:compoundVowels};const labels={consonant:"konsonan dasar",tense:"konsonan tegang",vowel:"vokal dasar",compound:"vokal gabungan"};const item=groups[type][Number(index)];const soundText=`${item.letter} ${item.name}`;document.getElementById("modalRoot").innerHTML=`<div class="modal-backdrop" data-dismiss><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle">Detail ${labels[type]}</h2><button class="modal-close" data-close aria-label="Tutup">${icon("x",17)}</button></div><div class="modal-glyph" lang="ko">${item.letter}</div><div style="text-align:center;margin-bottom:14px;color:var(--muted);font-size:11px">${item.name}</div><div class="detail-grid"><div class="detail-box"><strong>Cara baca</strong><span>${item.roman} — ${item.sound}</span></div><div class="detail-box"><strong>Contoh kata / gabungan</strong><span lang="ko">${item.example}</span></div><div class="detail-box" style="grid-column:1/-1"><strong>Penggunaan & catatan bunyi</strong><span>${letterGuidance[item.letter]}</span></div></div><div class="stroke-card"><h3>Urutan goresan (panduan sederhana)</h3><div class="stroke-steps">${item.strokes.map((stroke,i)=>`<span class="stroke-step"><b>${i+1}.</b> ${stroke}</span>`).join("")}</div></div><button class="primary-btn" data-speak="${escapeHTML(soundText)}" style="width:100%;margin-top:14px">${icon("volume-2",15)} Dengarkan pelafalan</button></section></div>`;document.querySelector("[data-close]").addEventListener("click",closeModal);document.querySelector("[data-dismiss]").addEventListener("click",event=>{if(event.target===event.currentTarget)closeModal()});document.querySelector("[data-speak]").addEventListener("click",event=>speak(event.currentTarget.dataset.speak));refreshIcons()}
     function closeModal(){document.getElementById("modalRoot").innerHTML=""}
@@ -695,8 +712,9 @@
       const form=document.getElementById("hangulPracticeForm");
       if(form)form.addEventListener("submit",event=>{event.preventDefault();checkHangulPracticeAnswer()});
       const input=document.getElementById("hangulPracticeInput");
-      if(input)input.addEventListener("input",()=>{hangulPracticeAnswer=input.value});
+      if(input)input.addEventListener("input",()=>{hangulPracticeAnswer=input.value;if(hangulPracticeMode==="latin-to-hangul")hangulPracticeJamoBuffer=decomposeHangulInput(input.value);if(hangulPracticeWrongAnswer)hangulPracticeWrongAnswer=false});
       document.querySelectorAll("[data-hangul-next]").forEach(button=>button.addEventListener("click",nextHangulPractice));
+      document.querySelectorAll("[data-hangul-hint]").forEach(button=>button.addEventListener("click",()=>{hangulPracticeHintVisible=true;renderPage()}));
       document.querySelectorAll("[data-hangul-restart]").forEach(button=>button.addEventListener("click",()=>{startHangulPractice();renderPage()}));
     }
     function bindScenarioEvents(){document.querySelectorAll("[data-scenario]").forEach(button=>button.addEventListener("click",()=>{scenarioIndex=Number(button.dataset.scenario);scenarioStep=0;scenarioChoice=null;scenarioFinished=false;renderPage()}));document.querySelectorAll("[data-scenario-answer]").forEach(button=>button.addEventListener("click",()=>{if(scenarioChoice!==null)return;scenarioChoice=Number(button.dataset.scenarioAnswer);markStudy();renderPage()}));document.querySelectorAll("[data-scenario-action]").forEach(button=>button.addEventListener("click",()=>{if(button.dataset.scenarioAction==="restart"){scenarioStep=0;scenarioChoice=null;scenarioFinished=false}else if(scenarioStep<scenarios[scenarioIndex].steps.length-1){scenarioStep++;scenarioChoice=null}else{scenarioFinished=true;const id=scenarios[scenarioIndex].id;if(!progress.completedScenarios.includes(id))progress.completedScenarios.push(id);saveProgress();markStudy();toast("Skenario selesai! Progresmu tersimpan ✨")}renderPage()}))}
@@ -725,45 +743,77 @@
     function startQuiz(levelIndex){quizLevel=levelIndex;quizQuestions=drawQuizQuestions(levelIndex);quizIndex=0;quizScore=0;quizChoice=null;quizFinished=false;renderPage()}
     function answerQuiz(choice){if(quizChoice!==null)return;quizChoice=choice;if(choice===quizQuestions[quizIndex].answer)quizScore++;markStudy();renderPage()}
     function handleQuiz(action){if(action==="restart"){startQuiz(quizLevel);return}if(quizIndex===quizQuestions.length-1){quizFinished=true;progress.quizRuns++;progress.quizBest=Math.max(progress.quizBest,Math.round(quizScore/quizQuestions.length*100));markStudy();saveProgress()}else{quizIndex++;quizChoice=null}renderPage()}
-    function startHangulPractice(mode=hangulPracticeMode){if(!hangulPracticeBanks[mode])throw new Error(`Mode latihan Hangeul tidak dikenal: ${mode}`);hangulPracticeMode=mode;hangulPracticeOrder=shuffleQuestions([...hangulPracticeBanks[mode]]);hangulPracticeIndex=0;hangulPracticeAnswer="";hangulPracticeChecked=false;hangulPracticeCorrect=false;hangulPracticeScore=0;hangulPracticeFinished=false;hangulPracticeKeyboardVisible=false}
+    const hangulPracticeInitials=["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+    const hangulPracticeVowels=["ㅏ","ㅐ","ㅑ","ㅒ","ㅓ","ㅔ","ㅕ","ㅖ","ㅗ","ㅘ","ㅙ","ㅚ","ㅛ","ㅜ","ㅝ","ㅞ","ㅟ","ㅠ","ㅡ","ㅢ","ㅣ"];
+    const hangulPracticeFinals=["","ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+    const hangulPracticeCompatibilityJamo={"ᄀ":"ㄱ","ᄁ":"ㄲ","ᄂ":"ㄴ","ᄃ":"ㄷ","ᄄ":"ㄸ","ᄅ":"ㄹ","ᄆ":"ㅁ","ᄇ":"ㅂ","ᄈ":"ㅃ","ᄉ":"ㅅ","ᄊ":"ㅆ","ᄋ":"ㅇ","ᄌ":"ㅈ","ᄍ":"ㅉ","ᄎ":"ㅊ","ᄏ":"ㅋ","ᄐ":"ㅌ","ᄑ":"ㅍ","ᄒ":"ㅎ","ᅡ":"ㅏ","ᅢ":"ㅐ","ᅣ":"ㅑ","ᅤ":"ㅒ","ᅥ":"ㅓ","ᅦ":"ㅔ","ᅧ":"ㅕ","ᅨ":"ㅖ","ᅩ":"ㅗ","ᅪ":"ㅘ","ᅫ":"ㅙ","ᅬ":"ㅚ","ᅭ":"ㅛ","ᅮ":"ㅜ","ᅯ":"ㅝ","ᅰ":"ㅞ","ᅱ":"ㅟ","ᅲ":"ㅠ","ᅳ":"ㅡ","ᅴ":"ㅢ","ᅵ":"ㅣ","ᆨ":"ㄱ","ᆩ":"ㄲ","ᆪ":"ㄳ","ᆫ":"ㄴ","ᆬ":"ㄵ","ᆭ":"ㄶ","ᆮ":"ㄷ","ᆯ":"ㄹ","ᆰ":"ㄺ","ᆱ":"ㄻ","ᆲ":"ㄼ","ᆳ":"ㄽ","ᆴ":"ㄾ","ᆵ":"ㄿ","ᆶ":"ㅀ","ᆷ":"ㅁ","ᆸ":"ㅂ","ᆹ":"ㅄ","ᆺ":"ㅅ","ᆻ":"ㅆ","ᆼ":"ㅇ","ᆽ":"ㅈ","ᆾ":"ㅊ","ᆿ":"ㅋ","ᇀ":"ㅌ","ᇁ":"ㅍ","ᇂ":"ㅎ"};
+    const hangulPracticeCompoundVowels={"ㅏㅣ":"ㅐ","ㅑㅣ":"ㅒ","ㅓㅣ":"ㅔ","ㅕㅣ":"ㅖ","ㅗㅏ":"ㅘ","ㅗㅐ":"ㅙ","ㅗㅣ":"ㅚ","ㅜㅓ":"ㅝ","ㅜㅔ":"ㅞ","ㅜㅣ":"ㅟ","ㅡㅣ":"ㅢ"};
+    const hangulPracticeCompoundFinals={"ㄱㅅ":"ㄳ","ㄴㅈ":"ㄵ","ㄴㅎ":"ㄶ","ㄹㄱ":"ㄺ","ㄹㅁ":"ㄻ","ㄹㅂ":"ㄼ","ㄹㅅ":"ㄽ","ㄹㅌ":"ㄾ","ㄹㅍ":"ㄿ","ㄹㅎ":"ㅀ","ㅂㅅ":"ㅄ"};
+    function startHangulPractice(mode=hangulPracticeMode){if(!hangulPracticeBanks[mode])throw new Error(`Mode latihan Hangeul tidak dikenal: ${mode}`);hangulPracticeMode=mode;hangulPracticeOrder=shuffleQuestions([...hangulPracticeBanks[mode]]);hangulPracticeIndex=0;hangulPracticeAnswer="";hangulPracticeChecked=false;hangulPracticeCorrect=false;hangulPracticeScore=0;hangulPracticeFinished=false;hangulPracticeKeyboardVisible=false;hangulPracticeKeyboardShifted=false;hangulPracticeJamoBuffer="";hangulPracticeWrongAttempts=0;hangulPracticeWrongAnswer=false;hangulPracticeHintVisible=false}
+    function decomposeHangulInput(value){return [...value.normalize("NFC")].map(character=>{const code=character.codePointAt(0);if(code>=0xac00&&code<=0xd7a3){const offset=code-0xac00;return hangulPracticeInitials[Math.floor(offset/588)]+hangulPracticeVowels[Math.floor(offset%588/28)]+hangulPracticeFinals[offset%28]}return hangulPracticeCompatibilityJamo[character]||character}).join("")}
+    function composeHangulInput(value){
+      const characters=[...value],initialIndexes=new Map(hangulPracticeInitials.map((letter,index)=>[letter,index])),vowelIndexes=new Map(hangulPracticeVowels.map((letter,index)=>[letter,index])),finalIndexes=new Map(hangulPracticeFinals.map((letter,index)=>[letter,index]));
+      let output="",index=0;
+      while(index<characters.length){
+        let initialIndex=initialIndexes.get(characters[index]),vowelIndex=vowelIndexes.get(characters[index+1]),vowelLength=1;
+        if(initialIndex===undefined&&vowelIndexes.has(characters[index])){initialIndex=hangulPracticeInitials.indexOf("ㅇ");vowelIndex=vowelIndexes.get(characters[index]);if(hangulPracticeCompoundVowels[characters[index]+characters[index+1]]){vowelIndex=vowelIndexes.get(hangulPracticeCompoundVowels[characters[index]+characters[index+1]]);vowelLength=2}}
+        else if(vowelIndex===undefined&&vowelIndexes.has(characters[index+1])&&hangulPracticeCompoundVowels[characters[index+1]+characters[index+2]]){vowelIndex=vowelIndexes.get(hangulPracticeCompoundVowels[characters[index+1]+characters[index+2]]);vowelLength=2}
+        if(initialIndex===undefined||vowelIndex===undefined){output+=characters[index];index++;continue}
+        if(vowelLength===1&&hangulPracticeCompoundVowels[characters[index+1]+characters[index+2]]){vowelIndex=vowelIndexes.get(hangulPracticeCompoundVowels[characters[index+1]+characters[index+2]]);vowelLength=2}
+        let consumed=1+vowelLength,finalIndex=0;
+        const firstFinal=characters[index+consumed];
+        if(finalIndexes.has(firstFinal)&&firstFinal){
+          const secondFinal=characters[index+consumed+1],followingInitial=characters[index+consumed+2],followingVowel=characters[index+consumed+3];
+          const compound=hangulPracticeCompoundFinals[firstFinal+secondFinal];
+          if(compound&&followingInitial==="ㅇ"&&vowelIndexes.has(followingVowel)){finalIndex=finalIndexes.get(compound);consumed+=2}
+          else if(!vowelIndexes.has(secondFinal)){finalIndex=finalIndexes.get(firstFinal);consumed++}
+        }
+        output+=String.fromCodePoint(0xac00+(initialIndex*21+vowelIndex)*28+finalIndex);
+        index+=consumed;
+      }
+      return output;
+    }
     function insertHangulPracticeKey(key){
       if(hangulPracticeMode!=="latin-to-hangul"||hangulPracticeChecked)return;
       const input=document.getElementById("hangulPracticeInput");
       if(!input)return;
-      let start=input.selectionStart??input.value.length;
-      let end=input.selectionEnd??input.value.length;
-      let inserted=key;
-      if(key==="clear"){input.value="";start=0}
-      else if(key==="backspace"){
-        if(start===end&&start>0)start--;
-        input.value=input.value.slice(0,start)+input.value.slice(end);
-      }else{
-        if(key==="space")inserted=" ";
-        input.value=input.value.slice(0,start)+inserted+input.value.slice(end);
-        start+=inserted.length;
-      }
+      if(key==="shift"){hangulPracticeKeyboardShifted=!hangulPracticeKeyboardShifted;renderPage();document.getElementById("hangulPracticeInput")?.focus();return}
+      const wasShifted=hangulPracticeKeyboardShifted;
+      if(key==="clear")hangulPracticeJamoBuffer="";
+      else if(key==="backspace")hangulPracticeJamoBuffer=[...hangulPracticeJamoBuffer].slice(0,-1).join("");
+      else if(key==="space")hangulPracticeJamoBuffer+=" ";
+      else hangulPracticeJamoBuffer+=key;
+      hangulPracticeKeyboardShifted=false;
+      input.value=composeHangulInput(hangulPracticeJamoBuffer);
       hangulPracticeAnswer=input.value;
+      hangulPracticeWrongAnswer=false;
       input.focus();
-      input.setSelectionRange(start,start);
+      input.setSelectionRange(input.value.length,input.value.length);
+      if(wasShifted){renderPage();document.getElementById("hangulPracticeInput")?.focus()}
     }
     function normalizeHangulPracticeAnswer(answer,mode=hangulPracticeMode){
       const normalized=answer.normalize("NFC").toLocaleLowerCase().replace(/[\s.,!?'-]/g,"");
-      if(mode!=="latin-to-hangul")return normalized;
-      const initials=["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
-      const vowels=["ㅏ","ㅐ","ㅑ","ㅒ","ㅓ","ㅔ","ㅕ","ㅖ","ㅗ","ㅘ","ㅙ","ㅚ","ㅛ","ㅜ","ㅝ","ㅞ","ㅟ","ㅠ","ㅡ","ㅢ","ㅣ"];
-      const finals=["","ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
-      const compatibilityJamo={"ᄀ":"ㄱ","ᄁ":"ㄲ","ᄂ":"ㄴ","ᄃ":"ㄷ","ᄄ":"ㄸ","ᄅ":"ㄹ","ᄆ":"ㅁ","ᄇ":"ㅂ","ᄈ":"ㅃ","ᄉ":"ㅅ","ᄊ":"ㅆ","ᄋ":"ㅇ","ᄌ":"ㅈ","ᄍ":"ㅉ","ᄎ":"ㅊ","ᄏ":"ㅋ","ᄐ":"ㅌ","ᄑ":"ㅍ","ᄒ":"ㅎ","ᅡ":"ㅏ","ᅢ":"ㅐ","ᅣ":"ㅑ","ᅤ":"ㅒ","ᅥ":"ㅓ","ᅦ":"ㅔ","ᅧ":"ㅕ","ᅨ":"ㅖ","ᅩ":"ㅗ","ᅪ":"ㅘ","ᅫ":"ㅙ","ᅬ":"ㅚ","ᅭ":"ㅛ","ᅮ":"ㅜ","ᅯ":"ㅝ","ᅰ":"ㅞ","ᅱ":"ㅟ","ᅲ":"ㅠ","ᅳ":"ㅡ","ᅴ":"ㅢ","ᅵ":"ㅣ","ᆨ":"ㄱ","ᆩ":"ㄲ","ᆪ":"ㄳ","ᆫ":"ㄴ","ᆬ":"ㄵ","ᆭ":"ㄶ","ᆮ":"ㄷ","ᆯ":"ㄹ","ᆰ":"ㄺ","ᆱ":"ㄻ","ᆲ":"ㄼ","ᆳ":"ㄽ","ᆴ":"ㄾ","ᆵ":"ㄿ","ᆶ":"ㅀ","ᆷ":"ㅁ","ᆸ":"ㅂ","ᆹ":"ㅄ","ᆺ":"ㅅ","ᆻ":"ㅆ","ᆼ":"ㅇ","ᆽ":"ㅈ","ᆾ":"ㅊ","ᆿ":"ㅋ","ᇀ":"ㅌ","ᇁ":"ㅍ","ᇂ":"ㅎ"};
-      return [...normalized].map(character=>{
-        const code=character.codePointAt(0);
-        if(code>=0xac00&&code<=0xd7a3){
-          const offset=code-0xac00;
-          return initials[Math.floor(offset/588)]+vowels[Math.floor(offset%588/28)]+finals[offset%28];
-        }
-        return compatibilityJamo[character]||character;
-      }).join("");
+      return mode==="latin-to-hangul"?decomposeHangulInput(normalized):normalized;
     }
-    function checkHangulPracticeAnswer(){if(hangulPracticeChecked||hangulPracticeFinished)return;const input=document.getElementById("hangulPracticeInput");hangulPracticeAnswer=input.value.trim();if(!hangulPracticeAnswer){toast("Tulis jawaban terlebih dahulu.");return}const item=hangulPracticeOrder[hangulPracticeIndex];const expected=hangulPracticeMode==="latin-to-hangul"?item.word:item.roman;hangulPracticeCorrect=normalizeHangulPracticeAnswer(hangulPracticeAnswer)===normalizeHangulPracticeAnswer(expected);hangulPracticeChecked=true;if(hangulPracticeCorrect)hangulPracticeScore++;markStudy();renderPage()}
-    function nextHangulPractice(){if(!hangulPracticeChecked)return;if(hangulPracticeIndex===hangulPracticeOrder.length-1){hangulPracticeFinished=true}else{hangulPracticeIndex++;hangulPracticeAnswer="";hangulPracticeChecked=false;hangulPracticeCorrect=false}renderPage()}
+    function checkHangulPracticeAnswer(){
+      if(hangulPracticeChecked||hangulPracticeFinished)return;
+      const input=document.getElementById("hangulPracticeInput");
+      hangulPracticeAnswer=input.value.trim();
+      if(!hangulPracticeAnswer){toast("Tulis jawaban terlebih dahulu.");return}
+      const item=hangulPracticeOrder[hangulPracticeIndex];
+      const expected=hangulPracticeMode==="latin-to-hangul"?item.word:item.roman;
+      hangulPracticeCorrect=normalizeHangulPracticeAnswer(hangulPracticeAnswer)===normalizeHangulPracticeAnswer(expected);
+      if(hangulPracticeCorrect){hangulPracticeChecked=true;hangulPracticeScore++}
+      else{hangulPracticeWrongAttempts++;hangulPracticeWrongAnswer=true}
+      markStudy();
+      renderPage();
+    }
+    function nextHangulPractice(){
+      if(!hangulPracticeChecked||!hangulPracticeCorrect)return;
+      if(hangulPracticeIndex===hangulPracticeOrder.length-1)hangulPracticeFinished=true;
+      else{hangulPracticeIndex++;hangulPracticeAnswer="";hangulPracticeChecked=false;hangulPracticeCorrect=false;hangulPracticeJamoBuffer="";hangulPracticeWrongAttempts=0;hangulPracticeWrongAnswer=false;hangulPracticeHintVisible=false;hangulPracticeKeyboardShifted=false}
+      renderPage();
+    }
     function handleBuild(action){if(action==="clear"){buildSelected=[];buildChecked=false}else if(action==="check"){buildChecked=true;markStudy()}else if(action==="next"){buildIndex++;buildSelected=[];buildChecked=false;markStudy()}renderPage()}
     document.getElementById("themeToggle").addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=next;localStorage.setItem("klingo-id-theme",next);document.getElementById("themeToggle").innerHTML=icon(next==="dark"?"sun":"moon");refreshIcons()});
     document.getElementById("accountButton").addEventListener("click",handleAccountButton);
