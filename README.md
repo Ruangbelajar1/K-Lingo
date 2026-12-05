@@ -18,7 +18,7 @@ Tailwind CSS, Lucide Icons, dan Firebase SDK dimuat dari CDN sehingga koneksi in
 ## Fitur
 
 - Papan Hangeul dengan 14 konsonan dasar, 5 konsonan tegang, 10 vokal dasar, dan 11 vokal gabungan; termasuk detail bunyi, contoh, panduan goresan, pelafalan, serta cara menyusun blok suku kata.
-- Latihan menulis dan membaca Hangeul dengan 100 tugas: 50 konversi romanisasi ke Hangeul dan 50 konversi Hangeul ke romanisasi.
+- Navigasi khusus Latihan Hangeul tepat di bawah Papan Hangeul, dengan 100 tugas menulis dan membaca; mode Latin → Hangeul menyediakan keyboard virtual yang dapat ditampilkan atau disembunyikan.
 - Kamus dengan 1.142 kosakata Korea-Indonesia, termasuk kategori hewan, pencarian instan, filter kategori, daftar bertahap, audio, dan penanda hafal. Data tambahan serta atribusinya tersedia di `data/` dengan lisensi CC BY-SA 4.0.
 - Pelajaran partikel dasar, contoh kalimat, dan pola S-O-K-P.
 - Flashcard, enam level kuis bertema dengan bank 50 soal per level (10 soal per putaran tanpa pengulangan sebelum seluruh bank terpakai) dan penjelasan jawaban, latihan menyusun kalimat, dan empat dialog skenario dengan arahan serta tips.
